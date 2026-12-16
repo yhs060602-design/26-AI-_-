@@ -51,6 +51,11 @@ a{color:var(--accent);font-size:13px}
 #status{font-size:14px;color:var(--muted);margin-top:12px}
 footer{margin-top:30px;font-size:12px;color:var(--muted)}
 @media(max-width:760px){main{padding:28px 16px 40px}.nav{padding:13px 16px}.grid{grid-template-columns:1fr}.panel{padding:19px}.row{grid-template-columns:1fr;gap:0}.feed{max-height:320px}}
+.visualgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:16px 0 26px}
+.visualcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:8px;background:var(--paper)}
+.visualcard canvas{display:block;width:100%;height:auto;border-radius:6px}
+.visualcard button{width:100%;margin-top:8px}
+.visualcard p{font-size:12px;color:var(--muted);margin:6px 0}
 </style>
 </head>
 <body>
@@ -76,21 +81,23 @@ footer{margin-top:30px;font-size:12px;color:var(--muted)}
 </form>
 <aside class="panel">
 <div class="trendhead"><h2>최근 동향</h2><button id="refresh" class="secondary" type="button">새로고침</button></div>
-<p class="sub">공개 SNS 게시물과 반응 수를 불러옵니다.</p>
+<p class="sub">공개 SNS에서 밈 관련 표현을 우선 표시합니다.</p>
 <div id="feed" class="feed" aria-live="polite">자료를 불러오는 중…</div>
-<div class="note">Bluesky는 인기 주제, Mastodon은 해당 서버의 공개 게시물 표본입니다. Instagram 자료는 Meta API 연결 시 표시됩니다. 영상의 맥락은 직접 입력해 주세요.</div>
+<div class="note">Bluesky는 인기 주제, 한국어 공개 SNS 표본을 우선합니다. 한국 거주 여부는 확인할 수 없습니다. Instagram은 Meta API 연결 후 한국어 해시태그로 조회합니다.</div>
 </aside>
 </div>
 <section id="result" class="panel" aria-live="polite">
 <div class="resulthead"><h2>카드뉴스 기획안</h2><div class="resultactions"><button class="secondary" id="copy" type="button">복사</button><button class="secondary" id="save" type="button">TXT 저장</button></div></div>
+<div class="section" style="margin-top:16px"><div class="resulthead"><h3>카드별 디자인 백본</h3><button class="secondary" id="saveAll" type="button">PNG 전체 ZIP 저장</button></div><p class="hint">1080 × 1350 픽셀 시안입니다. 이미지와 문구의 배치를 확인해 주세요.</p><div id="visuals" class="visualgrid"></div></div>
 <div id="plan"></div>
 <div class="section"><h3>참고 자료</h3><div id="sources"></div></div>
 </section>
 <footer>입력 내용은 이 앱에서 별도로 저장하지 않습니다. 기획 생성 시 Cloudflare Workers AI로 전송됩니다. 개인정보는 입력하지 마세요.</footer>
 </main>
+<script src="/backbone.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let planText = "", feedItems = [];
+let planText = "", feedItems = [], canvases = [];
 function el(tag, text, cls) { const n = document.createElement(tag); if(text) n.textContent=text; if(cls)n.className=cls; return n; }
 function safeLink(url, label) {
   try { const u=new URL(url); if(u.protocol !== "https:") return null;
@@ -103,7 +110,10 @@ async function loadFeed(){
     const r=await fetch("/api/trends",{cache:"no-store"}); if(!r.ok) throw Error();
     const data=await r.json(); feedItems=Array.isArray(data.items)?data.items:[];
     $("feed").replaceChildren();
-    if(!feedItems.length) $("feed").append(el("p","현재 표시할 공개 SNS 자료가 없습니다. 참고할 밈을 직접 입력해 주세요.","hint"));
+    if(!feedItems.length) $("feed").append(el("p","현재 표시할 한국어 SNS 자료가 없습니다. 참고할 밈을 직접 입력해 주세요.","hint"));
+    const other=el("details","","item"), summary=el("summary","전체 SNS 동향 보기");
+    other.append(summary);
+    if(feedItems.length && !feedItems.some(x=>x.meme)) $("feed").append(el("p","현재 표본에서 밈 관련 표현을 찾지 못했습니다.","hint"));
     for(const item of feedItems){
       const box=el("div","","item"); box.append(el("div",item.source,"source"),el("strong",item.title));
       const date=item.date?new Date(item.date):null;
@@ -114,14 +124,26 @@ async function loadFeed(){
       if(a) actions.append(a);
       const add=el("button","참고에 추가","add"); add.type="button";
       add.onclick=()=>{const v=item.title+" ("+item.source+") "+(item.link||""); if(!$("meme").value.includes(item.title)) $("meme").value=($("meme").value+"\n"+v).trim().slice(0,1800); add.textContent="추가됨";};
-      actions.append(add);box.append(actions);$("feed").append(box);
+      actions.append(add);box.append(actions);if(item.meme)$("feed").append(box);else other.append(box);
     }
+    if(other.childNodes.length>1) $("feed").append(other);
     if(data.available?.some(x=>!x.ok && x.configured!==false)) $("feed").append(el("p","일부 SNS에 연결하지 못했습니다.","hint"));
     if(data.available?.some(x=>x.source==="Instagram" && !x.configured)) $("feed").append(el("p","Instagram은 Meta API 설정 후 연결됩니다.","hint"));
   } catch { $("feed").textContent="자료 연결에 실패했습니다. 참고 밈을 직접 입력해 주세요."; }
   finally { $("refresh").disabled=false; }
 }
-function renderPlan(text, sources){
+function renderVisuals(cards,palette) {
+  $("visuals").replaceChildren();canvases=[];
+  cards.forEach((card,i)=>{
+    const box=el("div","","visualcard"),canvas=document.createElement("canvas");
+    Backbone.draw(canvas,card,i,cards.length,palette);canvases.push(canvas);
+    const save=el("button","PNG 저장","secondary");save.type="button";
+    save.onclick=()=>Backbone.download(canvas,"card-"+String(i+1).padStart(2,"0")+".png");
+    box.append(canvas,el("p",(i+1)+"장 · "+card.label),save);$("visuals").append(box);
+  });
+}
+function renderPlan(text, sources, cards, palette){
+  renderVisuals(Array.isArray(cards)?cards:[],palette);
   planText=text;
   $("plan").replaceChildren();
   let section=el("div","","section"), lines=[];
@@ -146,10 +168,36 @@ $("form").addEventListener("submit",async e=>{
       주제:$("topic").value,타깃:$("audience").value,목적:$("goal").value,톤:$("tone").value,장수:Number($("count").value),참고밈:$("meme").value
     })});
     const d=await r.json(); if(!r.ok || d.상태!=="답")throw Error(d.내용||"기획안을 만들지 못했습니다.");
-    renderPlan(d.내용,d.출처);$("status").textContent="기획안이 완성됐습니다.";
+    renderPlan(d.내용,d.출처,d.카드,d.팔레트);$("status").textContent="기획안이 완성됐습니다.";
   } catch(err){$("status").textContent=err.message||"연결에 실패했습니다. 다시 시도해 주세요.";}
   finally{$("submit").disabled=false;}
 });
+
+function crc32(bytes){
+  let crc=0xffffffff;
+  for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  return (crc^0xffffffff)>>>0;
+}
+async function saveZip(){
+  if(!canvases.length)return;
+  $("saveAll").disabled=true;
+  try{
+    const enc=new TextEncoder(),parts=[],central=[];let offset=0,centralSize=0;
+    const header=(size)=>{const b=new Uint8Array(size);return [b,new DataView(b.buffer)];};
+    for(let i=0;i<canvases.length;i++){
+      const blob=await new Promise((resolve,reject)=>canvases[i].toBlob(b=>b?resolve(b):reject(Error()),"image/png"));
+      const data=new Uint8Array(await blob.arrayBuffer()),name=enc.encode("card-"+String(i+1).padStart(2,"0")+".png"),crc=crc32(data);
+      const [l,lv]=header(30);lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);
+      const [c,cv]=header(46);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);
+      parts.push(l,name,data);central.push(c,name);offset+=l.length+name.length+data.length;centralSize+=c.length+name.length;
+    }
+    const [end,ev]=header(22);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,canvases.length,true);ev.setUint16(10,canvases.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+    const url=URL.createObjectURL(new Blob([...parts,...central,end],{type:"application/zip"})),a=document.createElement("a");a.href=url;a.download="card-news-designs.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch{$("status").textContent="ZIP 저장에 실패했습니다. 각 카드에서 PNG를 저장해 주세요.";}
+  finally{$("saveAll").disabled=false;}
+}
+$("saveAll").onclick=saveZip;
+
 $("refresh").onclick=loadFeed;
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(planText);$("copy").textContent="복사됨";}catch{$("copy").textContent="복사 실패";}};
 $("save").onclick=()=>{const a=document.createElement("a");const u=URL.createObjectURL(new Blob([planText],{type:"text/plain;charset=utf-8"}));a.href=u;a.download="card-news-plan.txt";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};

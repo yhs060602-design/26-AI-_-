@@ -4,6 +4,7 @@ const clean = (s = "") => String(s).replace(/<br\s*\/?\s*>|<\/p>/gi," ")
   .replace(/&#(\d+);/g,(_,n)=>{const v=Number(n);return v<=0x10ffff?String.fromCodePoint(v):"";})
   .replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
   .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/\s+/g," ").trim();
+function isMeme(text) { return /밈|유행어|짤|챌린지|릴스|meme|viral|tiktok|reels|copypasta/i.test(text||""); }
 function httpsUrl(value, host) {
   try { const u=new URL(value); return u.protocol==="https:" && (!host || u.hostname===host) ? u.href : ""; } catch { return ""; }
 }
@@ -13,7 +14,7 @@ async function json(url, headers={}) {
   const data=await r.json(); if(data.error) throw Error("source"); return data;
 }
 async function mastodon() {
-  const paths=["/api/v1/trends/statuses?limit=20","/api/v1/timelines/tag/meme?limit=20","/api/v1/timelines/tag/밈?limit=20"];
+  const paths=["/api/v1/trends/statuses?limit=20","/api/v1/timelines/tag/meme?limit=20","/api/v1/timelines/tag/memes?limit=20","/api/v1/timelines/tag/밈?limit=20","/api/v1/timelines/tag/유행어?limit=20"];
   const pages=await Promise.allSettled(paths.map(p=>json("https://mastodon.social"+p)));
   if(pages.every(p=>p.status==="rejected")) throw Error("source");
   const seen=new Set(), now=Date.now();
@@ -22,7 +23,7 @@ async function mastodon() {
     .map(p=>({title:clean(p.content).slice(0,240),link:httpsUrl(p.url),date:p.created_at,
       source:"Mastodon · mastodon.social",likes:p.favourites_count,reposts:p.reblogs_count,comments:p.replies_count}))
     .filter(p=>{const time=Date.parse(p.date);if(!p.title||!p.link||seen.has(p.link)||!Number.isFinite(time)||time<now-7*86400000||time>now+86400000)return false;seen.add(p.link);return true;})
-    .sort((a,b)=>(b.likes||0)+(b.reposts||0)-(a.likes||0)-(a.reposts||0)).slice(0,12);
+    .sort((a,b)=>Number(isMeme(b.title))-Number(isMeme(a.title)) || (b.likes||0)+(b.reposts||0)-(a.likes||0)-(a.reposts||0)).slice(0,16);
 }
 async function bluesky() {
   const data=await json("https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends?limit=20");
@@ -38,7 +39,7 @@ async function bluesky() {
 async function instagram(env) {
   const root="https://graph.facebook.com/v27.0/";
   const headers={Authorization:"Bearer "+env.IG_ACCESS_TOKEN};
-  const tags=["밈","유행어","meme"];
+  const tags=["밈","유행어","릴스","한국밈"];
   const pages=await Promise.allSettled(tags.map(async tag=>{
     const search=new URL(root+"ig_hashtag_search");
     search.search=new URLSearchParams({user_id:env.IG_USER_ID,q:tag});
@@ -59,7 +60,7 @@ export async function getTrends(env={}, requestUrl="") {
   let cache, key;
   try {
     if(requestUrl && typeof caches!=="undefined" && caches.default) {
-      cache=caches.default;key=new Request(new URL("/__sns_cache_v3",requestUrl).origin+"/__sns_cache_v3");
+      cache=caches.default;key=new Request(new URL("/__sns_cache_v5",requestUrl).origin+"/__sns_cache_v5");
       const hit=await cache.match(key);if(hit)return await hit.json();
     }
   } catch {}
@@ -71,9 +72,9 @@ export async function getTrends(env={}, requestUrl="") {
     {source:"Instagram",ok:configured && results[1].status==="fulfilled",configured},
     {source:"Bluesky",ok:results[2].status==="fulfilled"}
   ];
-  const items=results.flatMap(r=>r.status==="fulfilled" && Array.isArray(r.value)?r.value:[]);
+  const items=results.flatMap(r=>r.status==="fulfilled" && Array.isArray(r.value)?r.value:[]).filter(x=>/[가-힣]/.test(x.title)).map(x=>({...x,meme:isMeme(x.title)||x.source.startsWith("Instagram")}));
   // Instagram 연결 시 우선 표시합니다.
-  items.sort((a,b)=>Number(b.source.startsWith("Instagram"))-Number(a.source.startsWith("Instagram")));
+  items.sort((a,b)=>Number(b.meme)-Number(a.meme) || Number(b.source.startsWith("Instagram"))-Number(a.source.startsWith("Instagram")));
   const result={items,available,checkedAt:new Date().toISOString()};
   if(cache && key) {try{await cache.put(key,Response.json(result,{headers:{"Cache-Control":"public, max-age=600"}}));}catch{}}
   return result;
