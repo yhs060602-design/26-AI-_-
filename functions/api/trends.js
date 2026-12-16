@@ -8,7 +8,7 @@ function httpsUrl(value, host) {
   try { const u=new URL(value); return u.protocol==="https:" && (!host || u.hostname===host) ? u.href : ""; } catch { return ""; }
 }
 async function json(url, headers={}) {
-  const r=await fetch(url,{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
+  const r=await fetch(url,{headers,redirect:"manual",signal:AbortSignal.timeout(7000)});
   if(!r.ok) throw Error("source");
   const data=await r.json(); if(data.error) throw Error("source"); return data;
 }
@@ -59,7 +59,7 @@ export async function getTrends(env={}, requestUrl="") {
   let cache, key;
   try {
     if(requestUrl && typeof caches!=="undefined" && caches.default) {
-      cache=caches.default;key=new Request(new URL("/__sns_cache_v2",requestUrl).origin+"/__sns_cache_v2");
+      cache=caches.default;key=new Request(new URL("/__sns_cache_v3",requestUrl).origin+"/__sns_cache_v3");
       const hit=await cache.match(key);if(hit)return await hit.json();
     }
   } catch {}
