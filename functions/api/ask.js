@@ -59,7 +59,7 @@ export async function onRequestPost({ request, env }) {
 # 게시 전 확인
 사실 검증, 밈 원본·저작권·맥락 확인 사항.
 JSON 객체만 반환하세요. status는 answer, text는 위 기획 방향, 밈 후보와 활용, 콘셉트, 캡션, 게시 전 확인 내용을 담은 문자열입니다.
-cards에는 요청한 장수만큼 디자인에 실제 들어갈 문구를 작성하세요. 각 카드의 headline은 22자 이내, body는 65자 이내의 완성된 카피, label은 짧은 분류명입니다. layout은 첫 장 cover, 중간 points 또는 quote, 마지막 closing을 사용하세요. quote는 인용문 출처가 있을 때만 사용하세요. 같은 문구를 반복하지 마세요. 근거 없는 수치나 단정적인 건강·효능 주장은 쓰지 마세요. visual은 각 장 내용에 맞는 그림 아이콘을 clock, book, phone, chat, calendar, target, spark, heart, bulb, layers, leaf, person 중 하나로 고르세요. 한국어 카피에 한자나 다른 언어가 섞이지 않게 하세요. palette는 주제에 맞게 indigo, coral, mint, ink 중 하나를 선택하세요.`;
+cards에는 독자가 실제로 읽을 완성된 카드 카피를 요청한 장수만큼 작성하세요. 기획자용 지시, 사실 검증, 저작권 확인, 출처 확인, 밈 적합성 평가, 추천 이유는 cards에 넣지 말고 text의 게시 전 확인에만 넣으세요. 주제의 구체적인 장면과 정보를 담으세요. 예를 들어 시험 기간 공감은 '공부 시작 전 책상 정리 30분'처럼 공감할 장면을 묘사하세요. 각 장마다 다른 상황과 전개를 만들고, 밈은 주제에 맞을 때만 표현 구조를 변형하세요. 각 카드의 headline은 22자 이내, body는 65자 이내의 완성된 카피, label은 짧은 분류명입니다. layout은 첫 장 cover, 중간 points 또는 quote, 마지막 closing을 사용하세요. quote는 인용문 출처가 있을 때만 사용하세요. 같은 문구를 반복하지 마세요. 근거 없는 수치나 단정적인 건강·효능 주장은 쓰지 마세요. visual은 각 장 내용에 맞는 그림 아이콘을 clock, book, phone, chat, calendar, target, spark, heart, bulb, layers, leaf, person 중 하나로 고르세요. 한국어 카피에 한자나 다른 언어가 섞이지 않게 하세요. palette는 주제에 맞게 indigo, coral, mint, ink 중 하나를 선택하세요.`;
   const messages = [
     { role: "system", content: prompt },
     { role: "user", content: JSON.stringify({ 입력: input, 밈자료: memes.items.map((x,i) => ({ 번호: i+1, 이름: x.title, 설명:x.description, 유형:x.kind, 출처: x.source, 시기:x.period||x.date })), 조회시각: memes.checkedAt }) }
