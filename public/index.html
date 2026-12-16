@@ -76,9 +76,9 @@ footer{margin-top:30px;font-size:12px;color:var(--muted)}
 </form>
 <aside class="panel">
 <div class="trendhead"><h2>최근 동향</h2><button id="refresh" class="secondary" type="button">새로고침</button></div>
-<p class="sub">한국 검색 급상승어와 밈·숏폼 관련 뉴스 제목을 불러옵니다.</p>
+<p class="sub">공개 SNS 게시물과 반응 수를 불러옵니다.</p>
 <div id="feed" class="feed" aria-live="polite">자료를 불러오는 중…</div>
-<div class="note">검색과 뉴스 동향은 인스타그램 유행 순위를 뜻하지 않습니다. 릴스에서 직접 본 밈은 맥락과 함께 입력해 주세요.</div>
+<div class="note">Mastodon은 해당 서버의 공개 게시물 표본입니다. Instagram 자료는 Meta API 연결 시 표시됩니다. 영상의 맥락은 직접 입력해 주세요.</div>
 </aside>
 </div>
 <section id="result" class="panel" aria-live="polite">
@@ -103,16 +103,21 @@ async function loadFeed(){
     const r=await fetch("/api/trends",{cache:"no-store"}); if(!r.ok) throw Error();
     const data=await r.json(); feedItems=Array.isArray(data.items)?data.items:[];
     $("feed").replaceChildren();
-    if(!feedItems.length) $("feed").append(el("p","현재 자료를 불러오지 못했습니다. 참고할 밈을 직접 입력해 주세요.","hint"));
+    if(!feedItems.length) $("feed").append(el("p","현재 표시할 공개 SNS 자료가 없습니다. 참고할 밈을 직접 입력해 주세요.","hint"));
     for(const item of feedItems){
       const box=el("div","","item"); box.append(el("div",item.source,"source"),el("strong",item.title));
+      const date=item.date?new Date(item.date):null;
+      const metrics=[Number.isFinite(item.likes)?"좋아요 "+item.likes:null,Number.isFinite(item.reposts)?"공유 "+item.reposts:null,Number.isFinite(item.comments)?"댓글 "+item.comments:null].filter(Boolean);
+      if(date && !Number.isNaN(date.getTime())) metrics.push(date.toLocaleDateString("ko-KR"));
+      if(metrics.length) box.append(el("p",metrics.join(" · "),"hint"));
       const actions=el("div","","actions"), a=safeLink(item.link,"출처 보기");
       if(a) actions.append(a);
       const add=el("button","참고에 추가","add"); add.type="button";
       add.onclick=()=>{const v=item.title+" ("+item.source+") "+(item.link||""); if(!$("meme").value.includes(item.title)) $("meme").value=($("meme").value+"\n"+v).trim().slice(0,1800); add.textContent="추가됨";};
       actions.append(add);box.append(actions);$("feed").append(box);
     }
-    if(data.available?.some(x=>!x.ok) && feedItems.length) $("feed").append(el("p","일부 출처를 불러오지 못했습니다.","hint"));
+    if(data.available?.some(x=>!x.ok && x.configured!==false)) $("feed").append(el("p","일부 SNS에 연결하지 못했습니다.","hint"));
+    if(data.available?.some(x=>x.source==="Instagram" && !x.configured)) $("feed").append(el("p","Instagram은 Meta API 설정 후 연결됩니다.","hint"));
   } catch { $("feed").textContent="자료 연결에 실패했습니다. 참고 밈을 직접 입력해 주세요."; }
   finally { $("refresh").disabled=false; }
 }

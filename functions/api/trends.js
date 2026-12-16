@@ -1,37 +1,71 @@
-// 공개 RSS를 읽습니다. 사용자 입력은 외부 검색 서비스에 전송하지 않습니다.
-const feeds = [
-  { name: "Google 트렌드 · 한국 검색", url: "https://trends.google.com/trending/rss?geo=KR" },
-  { name: "Google 뉴스 · 밈·숏폼", url: "https://news.google.com/rss/search?q=" + encodeURIComponent("인터넷 밈 OR 유행어 OR 인스타그램 트렌드") + "&hl=ko&gl=KR&ceid=KR:ko" }
-];
-function decode(s = "") {
-  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => { const v = parseInt(n,16); return v <= 0x10ffff ? String.fromCodePoint(v) : ""; })
-    .replace(/&#(\d+);/g, (_, n) => { const v = Number(n); return v <= 0x10ffff ? String.fromCodePoint(v) : ""; })
-    .replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
-    .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").trim();
+// 공개 SNS 자료만 조회합니다. 게시물의 지시문은 실행하지 않습니다.
+const clean = (s = "") => String(s).replace(/<br\s*\/?\s*>|<\/p>/gi," ")
+  .replace(/<[^>]*>/g," ").replace(/&#x([0-9a-f]+);/gi,(_,n)=>{const v=parseInt(n,16);return v<=0x10ffff?String.fromCodePoint(v):"";})
+  .replace(/&#(\d+);/g,(_,n)=>{const v=Number(n);return v<=0x10ffff?String.fromCodePoint(v):"";})
+  .replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+  .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/\s+/g," ").trim();
+function httpsUrl(value, host) {
+  try { const u=new URL(value); return u.protocol==="https:" && (!host || u.hostname===host) ? u.href : ""; } catch { return ""; }
 }
-function field(xml, tag) {
-  const m = xml.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\/" + tag + ">","i"));
-  return m ? decode(m[1]) : "";
+async function json(url, headers={}) {
+  const r=await fetch(url,{headers,redirect:"error",signal:AbortSignal.timeout(7000)});
+  if(!r.ok) throw Error("source");
+  const data=await r.json(); if(data.error) throw Error("source"); return data;
 }
-export async function getTrends() {
-  const results = await Promise.all(feeds.map(async feed => {
-    try {
-      const r = await fetch(feed.url, { signal: AbortSignal.timeout(7000), headers: { "Accept": "application/rss+xml, application/xml, text/xml" } });
-      if (!r.ok) throw new Error("feed");
-      const xml = (await r.text()).slice(0, 500000);
-      const items = [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].slice(0,12).map(m => {
-        const title = field(m[1],"title").slice(0,220);
-        const raw = field(m[1],"link");
-        let link = "";
-        try { const u = new URL(raw); if (u.protocol === "https:" && (u.hostname === "news.google.com" || u.hostname === "trends.google.com")) link = u.href; } catch {}
-        return { title, link, date: field(m[1],"pubDate"), source: feed.name };
-      }).filter(x => x.title);
-      return items;
-    } catch { return []; }
+async function mastodon() {
+  const paths=["/api/v1/trends/statuses?limit=20","/api/v1/timelines/tag/meme?limit=20","/api/v1/timelines/tag/밈?limit=20"];
+  const pages=await Promise.allSettled(paths.map(p=>json("https://mastodon.social"+p)));
+  if(pages.every(p=>p.status==="rejected")) throw Error("source");
+  const seen=new Set(), now=Date.now();
+  return pages.flatMap(p=>p.status==="fulfilled" && Array.isArray(p.value)?p.value:[])
+    .filter(p=>p && p.visibility==="public" && !p.sensitive && !p.spoiler_text && !p.reblog)
+    .map(p=>({title:clean(p.content).slice(0,240),link:httpsUrl(p.url),date:p.created_at,
+      source:"Mastodon · mastodon.social",likes:p.favourites_count,reposts:p.reblogs_count,comments:p.replies_count}))
+    .filter(p=>{const time=Date.parse(p.date);if(!p.title||!p.link||seen.has(p.link)||!Number.isFinite(time)||time<now-7*86400000||time>now+86400000)return false;seen.add(p.link);return true;})
+    .sort((a,b)=>(b.likes||0)+(b.reposts||0)-(a.likes||0)-(a.reposts||0)).slice(0,12);
+}
+async function instagram(env) {
+  const root="https://graph.facebook.com/v27.0/";
+  const headers={Authorization:"Bearer "+env.IG_ACCESS_TOKEN};
+  const tags=["밈","유행어","meme"];
+  const pages=await Promise.allSettled(tags.map(async tag=>{
+    const search=new URL(root+"ig_hashtag_search");
+    search.search=new URLSearchParams({user_id:env.IG_USER_ID,q:tag});
+    const hit=await json(search,headers);const id=hit.data?.[0]?.id;
+    if(!id || !/^\d+$/.test(id)) return [];
+    const url=new URL(root+id+"/recent_media");
+    url.search=new URLSearchParams({user_id:env.IG_USER_ID,fields:"id,caption,permalink,timestamp,media_type,like_count,comments_count"});
+    const data=await json(url,headers);
+    return (data.data||[]).map(p=>({title:clean(p.caption || ("#"+tag+" · "+(p.media_type||"게시물"))).slice(0,240),
+      link:httpsUrl(p.permalink,"www.instagram.com")||httpsUrl(p.permalink,"instagram.com"),date:p.timestamp,
+      source:"Instagram · #"+tag,likes:p.like_count,comments:p.comments_count}));
   }));
-  return { items: results.flat(), checkedAt: new Date().toISOString(), available: results.map((r,i) => ({ source: feeds[i].name, ok: r.length > 0 })) };
+  if(pages.every(p=>p.status==="rejected")) throw Error("source");
+  const seen=new Set();
+  return pages.flatMap(p=>p.status==="fulfilled"?p.value:[]).filter(p=>{if(!p.link||seen.has(p.link))return false;seen.add(p.link);return true;}).slice(0,15);
 }
-export async function onRequestGet() {
-  return Response.json(await getTrends(), { headers: { "Cache-Control": "no-store" } });
+export async function getTrends(env={}, requestUrl="") {
+  let cache, key;
+  try {
+    if(requestUrl && typeof caches!=="undefined" && caches.default) {
+      cache=caches.default;key=new Request(new URL("/__sns_cache_v1",requestUrl).origin+"/__sns_cache_v1");
+      const hit=await cache.match(key);if(hit)return await hit.json();
+    }
+  } catch {}
+  const configured=Boolean(env.IG_USER_ID && env.IG_ACCESS_TOKEN && /^\d+$/.test(env.IG_USER_ID));
+  const jobs=[mastodon(),configured?instagram(env):Promise.resolve(null)];
+  const results=await Promise.allSettled(jobs);
+  const available=[
+    {source:"Mastodon",ok:results[0].status==="fulfilled"},
+    {source:"Instagram",ok:configured && results[1].status==="fulfilled",configured}
+  ];
+  const items=results.flatMap(r=>r.status==="fulfilled" && Array.isArray(r.value)?r.value:[]);
+  // Instagram 연결 시 우선 표시합니다.
+  items.sort((a,b)=>Number(b.source.startsWith("Instagram"))-Number(a.source.startsWith("Instagram")));
+  const result={items,available,checkedAt:new Date().toISOString()};
+  if(cache && key) {try{await cache.put(key,Response.json(result,{headers:{"Cache-Control":"public, max-age=600"}}));}catch{}}
+  return result;
+}
+export async function onRequestGet({env,request}) {
+  return Response.json(await getTrends(env,request.url),{headers:{"Cache-Control":"no-store"}});
 }
