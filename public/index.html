@@ -3,108 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>남을 위한 AI</title>
+<title>임한솔 · 카드뉴스 기획 스튜디오</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
-  :root{
-    --bg:#0B0B0C; --fg:#fff; --dim:#8A8D93; --blue:#1A46F0;
-    --line:#2A2C30; --panel:#16171A;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; background:var(--bg); color:var(--fg);
-    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:720px; margin:0 auto; padding:72px 20px 96px}
-  h1{font-size:44px; line-height:1.18; letter-spacing:-1.4px; font-weight:800; margin:0 0 14px}
-  .desc{color:var(--dim); font-size:17px; line-height:1.65; margin:0 0 40px}
-  label{display:block; font-size:13px; font-weight:700; letter-spacing:2px; color:#5E6066; margin-bottom:10px}
-  textarea{
-    width:100%; min-height:130px; resize:vertical; padding:16px;
-    background:var(--panel); color:var(--fg); border:1px solid var(--line);
-    border-radius:6px; font:inherit; font-size:16px; line-height:1.6;
-  }
-  textarea:focus{outline:none; border-color:var(--blue)}
-  button{
-    margin-top:14px; padding:14px 28px; border:0; border-radius:6px;
-    background:var(--blue); color:#fff; font:inherit; font-size:16px; font-weight:700;
-    cursor:pointer;
-  }
-  button:disabled{opacity:.45; cursor:default}
-  #out{margin-top:40px}
-  .card{border-top:3px solid var(--line); padding-top:22px}
-  .card .tag{font-size:13px; font-weight:700; letter-spacing:2px; color:var(--dim); margin-bottom:12px}
-  .card .body{font-size:18px; line-height:1.75; white-space:pre-wrap}
-  .ask{border-top-color:var(--blue)}
-  .ask .tag{color:var(--blue)}
-  .err{border-top-color:#8A8D93}
-  .foot{margin-top:72px; padding-top:20px; border-top:1px solid var(--line);
-        color:#5E6066; font-size:13px; line-height:1.8}
-  @media (max-width:520px){ h1{font-size:34px} .wrap{padding:48px 18px 72px} }
+:root{--ink:#20263b;--muted:#62687a;--paper:#f5f3ee;--white:#fff;--line:#deded6;--accent:#3344cf;--soft:#eceeff;--lime:#d7f579}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #6874ed;outline-offset:3px}
+header{border-bottom:1px solid var(--line);background:var(--white)}
+.nav{max-width:1180px;margin:auto;padding:17px 28px;display:flex;align-items:center;gap:11px;font-weight:800}
+.mark{display:grid;place-items:center;width:35px;height:35px;background:var(--accent);border-radius:10px;color:white;font-size:20px}
+.nav small{margin-left:auto;color:var(--muted);font-size:12px;letter-spacing:1.5px}
+main{max-width:1180px;margin:auto;padding:42px 28px 64px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--accent)}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2.5px;line-height:1.14;margin:9px 0 12px}
+.intro{color:var(--muted);margin:0 0 30px;font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);gap:22px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:25px;min-width:0}
+.panel h2{margin:0;font-size:23px;letter-spacing:-.8px}
+.sub{font-size:14px;color:var(--muted);margin:5px 0 19px}
+.field{margin-top:17px}
+label,.label{display:block;font-size:14px;font-weight:750;margin-bottom:6px}
+input,select,textarea{width:100%;border:1px solid #cfd1d8;border-radius:9px;background:#fff;color:var(--ink);padding:11px 12px}
+textarea{resize:vertical;min-height:80px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.primary{border:0;border-radius:10px;background:var(--accent);color:white;font-weight:800;padding:14px 18px;width:100%;margin-top:22px}
+.primary:disabled,button:disabled{opacity:.55;cursor:wait}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+.trendhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.secondary{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;color:var(--ink);font-weight:700;font-size:13px}
+.feed{display:grid;gap:8px;max-height:445px;overflow:auto;padding:2px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf9f6}
+.source{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.2px}
+.item strong{display:block;font-size:15px;line-height:1.4;margin:3px 0 7px;overflow-wrap:anywhere}
+.item .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:var(--accent);font-size:13px}
+.add{border:0;background:var(--soft);color:var(--accent);border-radius:6px;font-size:12px;font-weight:700;padding:5px 8px}
+.note{background:#f1f3fe;border-radius:10px;padding:12px;color:#404a81;font-size:13px;margin-top:14px}
+#result{margin-top:24px;display:none}
+.resulthead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.resultactions{display:flex;gap:8px}
+.section{border-top:1px solid var(--line);padding:16px 0 4px}
+.section h3{font-size:20px;margin:0 0 8px;color:var(--accent)}
+.section p{white-space:pre-wrap;margin:0 0 8px;overflow-wrap:anywhere}
+#status{font-size:14px;color:var(--muted);margin-top:12px}
+footer{margin-top:30px;font-size:12px;color:var(--muted)}
+@media(max-width:760px){main{padding:28px 16px 40px}.nav{padding:13px 16px}.grid{grid-template-columns:1fr}.panel{padding:19px}.row{grid-template-columns:1fr;gap:0}.feed{max-height:320px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1 id="title">준비 중</h1>
-  <p class="desc" id="desc"></p>
-
-  <label for="q">무엇이 필요한가요</label>
-  <textarea id="q" placeholder=""></textarea>
-  <button id="go">물어보기</button>
-
-  <div id="out"></div>
-
-  <div class="foot">
-    입력한 내용은 저장하지 않습니다. 답변을 만드는 데에만 쓰이고 바로 사라집니다.<br>
-    사람 이름, 연락처, 학번 같은 것은 적지 마세요.
-  </div>
+<header><div class="nav"><span class="mark" aria-hidden="true">▤</span> 임한솔 <small>CONTENT STUDIO</small></div></header>
+<main>
+<div class="eyebrow">INSTAGRAM CARD NEWS</div>
+<h1>카드뉴스 기획 스튜디오</h1>
+<p class="intro">최근 동향과 밈의 맥락을 살펴보고, 타깃에 맞는 카드뉴스 기획안을 만드세요.</p>
+<div class="grid">
+<form class="panel" id="form">
+<h2>기획 정보</h2>
+<p class="sub">주제를 입력하면 트렌드 분석부터 장별 카피까지 제안합니다.</p>
+<div class="field"><label for="topic">카드뉴스 주제 *</label><input id="topic" required maxlength="600" placeholder="예) 대학생 시험 기간 수면 관리"></div>
+<div class="field"><label for="audience">타깃</label><input id="audience" maxlength="200" placeholder="예) 20대 대학생"></div>
+<div class="row">
+<div class="field"><label for="goal">목적</label><select id="goal"><option>정보 전달</option><option>브랜드 인지도</option><option>공감·댓글 유도</option><option>구매·방문 유도</option></select></div>
+<div class="field"><label for="tone">톤</label><select id="tone"><option>친근하고 자연스럽게</option><option>재치 있게</option><option>전문적이고 차분하게</option><option>브랜드 감성</option></select></div>
 </div>
-
+<div class="field"><label for="count">카드 장수</label><select id="count"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option></select></div>
+<div class="field"><label for="meme">참고할 밈·트렌드</label><textarea id="meme" maxlength="1800" placeholder="본 밈의 문구, 상황, 출처 링크를 적어 주세요. 오른쪽 자료도 추가할 수 있어요."></textarea><p class="hint">링크만으로는 영상 내용을 확인할 수 없어요. 맥락을 함께 적어 주세요.</p></div>
+<button class="primary" id="submit" type="submit">카드뉴스 기획하기</button>
+<div id="status" role="status" aria-live="polite"></div>
+</form>
+<aside class="panel">
+<div class="trendhead"><h2>최근 동향</h2><button id="refresh" class="secondary" type="button">새로고침</button></div>
+<p class="sub">한국 검색 급상승어와 밈·숏폼 관련 뉴스 제목을 불러옵니다.</p>
+<div id="feed" class="feed" aria-live="polite">자료를 불러오는 중…</div>
+<div class="note">검색과 뉴스 동향은 인스타그램 유행 순위를 뜻하지 않습니다. 릴스에서 직접 본 밈은 맥락과 함께 입력해 주세요.</div>
+</aside>
+</div>
+<section id="result" class="panel" aria-live="polite">
+<div class="resulthead"><h2>카드뉴스 기획안</h2><div class="resultactions"><button class="secondary" id="copy" type="button">복사</button><button class="secondary" id="save" type="button">TXT 저장</button></div></div>
+<div id="plan"></div>
+<div class="section"><h3>참고 자료</h3><div id="sources"></div></div>
+</section>
+<footer>입력 내용은 이 앱에서 별도로 저장하지 않습니다. 기획 생성 시 Cloudflare Workers AI로 전송됩니다. 개인정보는 입력하지 마세요.</footer>
+</main>
 <script>
-const $ = (id) => document.getElementById(id);
-
-fetch("/api/meta").then(r => r.json()).then(m => {
-  $("title").textContent = m.제목 || "남을 위한 AI";
-  $("desc").textContent = m.설명 || "";
-  $("q").placeholder = m.입력안내 || "";
-  $("go").textContent = m.버튼 || "물어보기";
-  document.title = m.제목 || document.title;
-}).catch(() => {});
-
-function 보여주기(상태, 내용) {
-  const cls = 상태 === "물음" ? "card ask" : (상태 === "오류" ? "card err" : "card");
-  const tag = 상태 === "물음" ? "먼저 확인할 것" : (상태 === "오류" ? "실패" : "답");
-  $("out").innerHTML =
-    '<div class="' + cls + '"><div class="tag">' + tag + '</div>' +
-    '<div class="body"></div></div>';
-  $("out").querySelector(".body").textContent = 내용;
+const $ = id => document.getElementById(id);
+let planText = "", feedItems = [];
+function el(tag, text, cls) { const n = document.createElement(tag); if(text) n.textContent=text; if(cls)n.className=cls; return n; }
+function safeLink(url, label) {
+  try { const u=new URL(url); if(u.protocol !== "https:") return null;
+    const a=el("a",label); a.href=u.href; a.target="_blank"; a.rel="noopener noreferrer"; return a;
+  } catch { return null; }
 }
-
-async function 물어보기() {
-  const 입력 = $("q").value.trim();
-  if (!입력) { $("q").focus(); return; }
-  $("go").disabled = true;
-  보여주기("답", "생각하는 중…");
+async function loadFeed(){
+  $("refresh").disabled=true; $("feed").textContent="자료를 불러오는 중…";
   try {
-    const r = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ 입력 }),
-    });
-    const d = await r.json();
-    보여주기(d.상태 || "답", d.내용 || "답을 받지 못했습니다.");
-  } catch {
-    보여주기("오류", "연결에 실패했습니다. 잠시 뒤 다시 시도해 주세요.");
-  } finally {
-    $("go").disabled = false;
-  }
+    const r=await fetch("/api/trends",{cache:"no-store"}); if(!r.ok) throw Error();
+    const data=await r.json(); feedItems=Array.isArray(data.items)?data.items:[];
+    $("feed").replaceChildren();
+    if(!feedItems.length) $("feed").append(el("p","현재 자료를 불러오지 못했습니다. 참고할 밈을 직접 입력해 주세요.","hint"));
+    for(const item of feedItems){
+      const box=el("div","","item"); box.append(el("div",item.source,"source"),el("strong",item.title));
+      const actions=el("div","","actions"), a=safeLink(item.link,"출처 보기");
+      if(a) actions.append(a);
+      const add=el("button","참고에 추가","add"); add.type="button";
+      add.onclick=()=>{const v=item.title+" ("+item.source+") "+(item.link||""); if(!$("meme").value.includes(item.title)) $("meme").value=($("meme").value+"\n"+v).trim().slice(0,1800); add.textContent="추가됨";};
+      actions.append(add);box.append(actions);$("feed").append(box);
+    }
+    if(data.available?.some(x=>!x.ok) && feedItems.length) $("feed").append(el("p","일부 출처를 불러오지 못했습니다.","hint"));
+  } catch { $("feed").textContent="자료 연결에 실패했습니다. 참고 밈을 직접 입력해 주세요."; }
+  finally { $("refresh").disabled=false; }
 }
-
-$("go").addEventListener("click", 물어보기);
-$("q").addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") 물어보기();
+function renderPlan(text, sources){
+  planText=text;
+  $("plan").replaceChildren();
+  let section=el("div","","section"), lines=[];
+  function flush(){ if(lines.length){section.append(el("p",lines.join("\n").trim()));lines=[];} }
+  for(const line of text.split("\n")){
+    if(/^#{1,4}\s+/.test(line)){flush(); if(section.childNodes.length)$("plan").append(section);
+      section=el("div","","section");section.append(el("h3",line.replace(/^#+\s*/,"").replace(/\*\*/g,""))); }
+    else lines.push(line);
+  }
+  flush();if(section.childNodes.length)$("plan").append(section);
+  $("sources").replaceChildren();
+  if(!sources?.length) $("sources").append(el("p","이번 기획에 연결된 검색 자료가 없습니다.","hint"));
+  (sources||[]).forEach((s,i)=>{const p=el("p","["+(i+1)+"] "+s.title+" · "+s.source+" "); const a=safeLink(s.link,"보기");if(a)p.append(a);$("sources").append(p);});
+  $("result").style.display="block";
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault(); if(!$("topic").value.trim())return;
+  $("submit").disabled=true;$("status").textContent="최근 자료를 확인하고 기획안을 작성 중입니다…";
+  try{
+    const r=await fetch("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+      주제:$("topic").value,타깃:$("audience").value,목적:$("goal").value,톤:$("tone").value,장수:Number($("count").value),참고밈:$("meme").value
+    })});
+    const d=await r.json(); if(!r.ok || d.상태!=="답")throw Error(d.내용||"기획안을 만들지 못했습니다.");
+    renderPlan(d.내용,d.출처);$("status").textContent="기획안이 완성됐습니다.";
+  } catch(err){$("status").textContent=err.message||"연결에 실패했습니다. 다시 시도해 주세요.";}
+  finally{$("submit").disabled=false;}
 });
+$("refresh").onclick=loadFeed;
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(planText);$("copy").textContent="복사됨";}catch{$("copy").textContent="복사 실패";}};
+$("save").onclick=()=>{const a=document.createElement("a");const u=URL.createObjectURL(new Blob([planText],{type:"text/plain;charset=utf-8"}));a.href=u;a.download="card-news-plan.txt";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+loadFeed();
 </script>
 </body>
 </html>
