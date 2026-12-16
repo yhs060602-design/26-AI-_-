@@ -8,8 +8,9 @@ const schema = {
     palette: { type: "string", enum: ["indigo","coral","mint","ink"] },
     cards: { type: "array", items: { type: "object", properties: {
       headline: { type: "string" }, body: { type: "string" }, label: { type: "string" },
-      layout: { type: "string", enum: ["cover","points","quote","closing"] }
-    }, required: ["headline","body","label","layout"] } }
+      layout: { type: "string", enum: ["cover","points","quote","closing"] },
+      visual: { type: "string", enum: ["clock","book","phone","chat","calendar","target","spark","heart","bulb","layers","leaf","person"] }
+    }, required: ["headline","body","label","layout","visual"] } }
   },
   required: ["status","text","palette","cards"]
 };
@@ -58,7 +59,7 @@ Bluesky 인기 주제는 해당 플랫폼의 주제 집계이며 개별 게시�
 # 게시 전 확인
 사실 검증, 밈 원본·저작권·맥락 확인 사항.
 JSON 객체만 반환하세요. status는 answer, text는 위 기획 방향, 트렌드·밈 분석, 콘셉트, 캡션, 게시 전 확인 내용을 담은 문자열입니다.
-cards에는 요청한 장수만큼 디자인에 실제 들어갈 문구를 작성하세요. 각 카드의 headline은 22자 이내, body는 65자 이내의 완성된 카피, label은 짧은 분류명입니다. layout은 첫 장 cover, 중간 points 또는 quote, 마지막 closing을 사용하세요. quote는 인용문 출처가 있을 때만 사용하세요. 같은 문구를 반복하지 마세요. 근거 없는 수치나 단정적인 건강·효능 주장은 쓰지 마세요. palette는 주제에 맞게 indigo, coral, mint, ink 중 하나를 선택하세요.`;
+cards에는 요청한 장수만큼 디자인에 실제 들어갈 문구를 작성하세요. 각 카드의 headline은 22자 이내, body는 65자 이내의 완성된 카피, label은 짧은 분류명입니다. layout은 첫 장 cover, 중간 points 또는 quote, 마지막 closing을 사용하세요. quote는 인용문 출처가 있을 때만 사용하세요. 같은 문구를 반복하지 마세요. 근거 없는 수치나 단정적인 건강·효능 주장은 쓰지 마세요. visual은 각 장 내용에 맞는 그림 아이콘을 clock, book, phone, chat, calendar, target, spark, heart, bulb, layers, leaf, person 중 하나로 고르세요. 한국어 카피에 한자나 다른 언어가 섞이지 않게 하세요. palette는 주제에 맞게 indigo, coral, mint, ink 중 하나를 선택하세요.`;
   const messages = [
     { role: "system", content: prompt },
     { role: "user", content: JSON.stringify({ 입력: input, SNS자료: trends.items.map((x,i) => ({ 번호: i+1, 본문: x.title, 출처: x.source, 날짜: x.date, 좋아요:x.likes, 공유:x.reposts, 댓글:x.comments, 관련게시물:x.postCount })), 조회시각: trends.checkedAt }) }
@@ -78,7 +79,7 @@ cards에는 요청한 장수만큼 디자인에 실제 들어갈 문구를 작�
   const text = parsed?.text || (typeof raw === "string" ? raw : "");
   if (!text) return Response.json({ 상태: "오류", 내용: "기획안을 읽을 수 없습니다. 다시 시도해 주세요." }, { status: 502 });
   const cards = Array.isArray(parsed?.cards) ? parsed.cards.slice(0,input.장수).filter(c=>c && typeof c.headline==="string" && typeof c.body==="string").map(c=>({
-    headline:c.headline.slice(0,70),body:c.body.slice(0,180),label:String(c.label||"카드뉴스").slice(0,30),layout:["cover","points","quote","closing"].includes(c.layout)?c.layout:"points"
+    visual:["clock","book","phone","chat","calendar","target","spark","heart","bulb","layers","leaf","person"].includes(c.visual)?c.visual:"spark",headline:c.headline.slice(0,70),body:c.body.slice(0,180),label:String(c.label||"카드뉴스").slice(0,30),layout:["cover","points","quote","closing"].includes(c.layout)?c.layout:"points"
   })) : [];
   if(parsed?.status!=="ask" && cards.length!==input.장수) return Response.json({상태:"오류",내용:"카드 디자인 데이터를 완성하지 못했습니다. 다시 기획해 주세요."},{status:502});
   return Response.json({ 상태: parsed?.status === "ask" ? "물음" : "답", 내용: text, 카드:cards, 팔레트:parsed?.palette||"indigo", 출처: trends.items, 조회시각: trends.checkedAt });
