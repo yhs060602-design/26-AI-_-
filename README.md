@@ -9,6 +9,7 @@
 4. 결과를 복사하거나 TXT로 저장합니다.
 
 ## SNS 자료
+- Bluesky 공개 인기 주제와 관련 게시물 수를 조회합니다. 주제만으로 밈의 유행을 단정할 수 없습니다.
 - Mastodon은 mastodon.social의 공개 인기 게시물과 #meme, #밈 타임라인에서 최근 7일 자료를 조회합니다. 서버별 표본이며 한국 인스타그램 전체의 유행을 대표하지 않습니다.
 - Instagram은 Meta의 Instagram API with Facebook Login 해시태그 검색을 사용합니다. Cloudflare Pages 환경에 `IG_USER_ID`와 `IG_ACCESS_TOKEN`을 비밀 변수로 설정하면 #밈, #유행어, #meme의 최근 공개 게시물을 조회합니다.
 - Instagram Business 또는 Creator 계정과 연결된 Facebook 페이지, 승인된 토큰이 필요합니다. 앱 검토 및 Instagram Public Content Access, instagram_basic 등 필요한 권한은 [Meta 안내](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-facebook-login/hashtag-search)를 확인하세요. 해시태그는 7일간 최대 30개입니다. 최근 미디어는 24시간 범위이며 좋아요 수는 숨겨질 수 있습니다.

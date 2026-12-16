@@ -24,6 +24,17 @@ async function mastodon() {
     .filter(p=>{const time=Date.parse(p.date);if(!p.title||!p.link||seen.has(p.link)||!Number.isFinite(time)||time<now-7*86400000||time>now+86400000)return false;seen.add(p.link);return true;})
     .sort((a,b)=>(b.likes||0)+(b.reposts||0)-(a.likes||0)-(a.reposts||0)).slice(0,12);
 }
+async function bluesky() {
+  const data=await json("https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends?limit=20");
+  if(!Array.isArray(data.trends)) throw Error("source");
+  return data.trends.filter(t=>t && typeof t.topic==="string").map(t=>{
+    let link="";
+    try {const u=new URL(t.link || "/search?q="+encodeURIComponent(t.topic),"https://bsky.app");if(u.protocol==="https:" && u.hostname==="bsky.app")link=u.href;}catch{}
+    return {title:clean(t.displayName||t.topic).slice(0,180)+(t.description?" · "+clean(t.description).slice(0,160):""),
+      link:link||"https://bsky.app/search?q="+encodeURIComponent(t.topic),date:t.startedAt,
+      source:"Bluesky · 인기 주제",postCount:t.postCount};
+  });
+}
 async function instagram(env) {
   const root="https://graph.facebook.com/v27.0/";
   const headers={Authorization:"Bearer "+env.IG_ACCESS_TOKEN};
@@ -48,16 +59,17 @@ export async function getTrends(env={}, requestUrl="") {
   let cache, key;
   try {
     if(requestUrl && typeof caches!=="undefined" && caches.default) {
-      cache=caches.default;key=new Request(new URL("/__sns_cache_v1",requestUrl).origin+"/__sns_cache_v1");
+      cache=caches.default;key=new Request(new URL("/__sns_cache_v2",requestUrl).origin+"/__sns_cache_v2");
       const hit=await cache.match(key);if(hit)return await hit.json();
     }
   } catch {}
   const configured=Boolean(env.IG_USER_ID && env.IG_ACCESS_TOKEN && /^\d+$/.test(env.IG_USER_ID));
-  const jobs=[mastodon(),configured?instagram(env):Promise.resolve(null)];
+  const jobs=[mastodon(),configured?instagram(env):Promise.resolve(null),bluesky()];
   const results=await Promise.allSettled(jobs);
   const available=[
     {source:"Mastodon",ok:results[0].status==="fulfilled"},
-    {source:"Instagram",ok:configured && results[1].status==="fulfilled",configured}
+    {source:"Instagram",ok:configured && results[1].status==="fulfilled",configured},
+    {source:"Bluesky",ok:results[2].status==="fulfilled"}
   ];
   const items=results.flatMap(r=>r.status==="fulfilled" && Array.isArray(r.value)?r.value:[]);
   // Instagram 연결 시 우선 표시합니다.

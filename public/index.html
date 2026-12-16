@@ -78,7 +78,7 @@ footer{margin-top:30px;font-size:12px;color:var(--muted)}
 <div class="trendhead"><h2>최근 동향</h2><button id="refresh" class="secondary" type="button">새로고침</button></div>
 <p class="sub">공개 SNS 게시물과 반응 수를 불러옵니다.</p>
 <div id="feed" class="feed" aria-live="polite">자료를 불러오는 중…</div>
-<div class="note">Mastodon은 해당 서버의 공개 게시물 표본입니다. Instagram 자료는 Meta API 연결 시 표시됩니다. 영상의 맥락은 직접 입력해 주세요.</div>
+<div class="note">Bluesky는 인기 주제, Mastodon은 해당 서버의 공개 게시물 표본입니다. Instagram 자료는 Meta API 연결 시 표시됩니다. 영상의 맥락은 직접 입력해 주세요.</div>
 </aside>
 </div>
 <section id="result" class="panel" aria-live="polite">
@@ -107,7 +107,7 @@ async function loadFeed(){
     for(const item of feedItems){
       const box=el("div","","item"); box.append(el("div",item.source,"source"),el("strong",item.title));
       const date=item.date?new Date(item.date):null;
-      const metrics=[Number.isFinite(item.likes)?"좋아요 "+item.likes:null,Number.isFinite(item.reposts)?"공유 "+item.reposts:null,Number.isFinite(item.comments)?"댓글 "+item.comments:null].filter(Boolean);
+      const metrics=[Number.isFinite(item.likes)?"좋아요 "+item.likes:null,Number.isFinite(item.reposts)?"공유 "+item.reposts:null,Number.isFinite(item.comments)?"댓글 "+item.comments:null,Number.isFinite(item.postCount)?"관련 게시물 "+item.postCount:null].filter(Boolean);
       if(date && !Number.isNaN(date.getTime())) metrics.push(date.toLocaleDateString("ko-KR"));
       if(metrics.length) box.append(el("p",metrics.join(" · "),"hint"));
       const actions=el("div","","actions"), a=safeLink(item.link,"출처 보기");
