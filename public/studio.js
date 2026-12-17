@@ -75,7 +75,20 @@ function link(s){const a=node("a","출처 보기 ↗");if(/^https:\/\//.test(s.l
 async function recommend(){
  const r=await fetch("/api/trends",{cache:"no-store"});if(!r.ok)throw Error("밈 자료를 불러오지 못했어요.");const d=await r.json();feed=d.items;matches=[];
  try{const res=await ai("match",{자료:feed.map((s,i)=>({id:i+1,이름:s.title,설명:s.description}))});for(const m of res.items){if(feed[m.id-1]&&!matches.some(x=>x.id===m.id))matches.push(m);if(matches.length===3)break}}catch{}
- showFeed();if(!matches.length)info("자동 추천을 받지 못했어요. 자료실에서 직접 선택할 수 있어요.")}
+ if(matches.length<3){
+ const topic=$("topic").value.trim().slice(0,34);
+ const rules=[
+ [6,/시험|대학|선택|고민|점심|간식|결정/,"작은 선택에 긴장감을 더해 댓글로 각자의 선택을 물어봐요.","난 여기서 이런 선택을 해버려"],
+ [5,/회고|연말|기록|공부|시험|올해/,"첫 장의 자조를 뒤집고, 실제로 한 일을 하나씩 보여줘요.","한 게 없다고? 사진첩은 다르게 말하는데"],
+ [2,/연애|친구|반응|공감|팀플/,"두 사람의 반응 차이를 대화처럼 나란히 보여줘요.","나만 이렇게 진심이었어?"],
+ [7,/문제|실패|불편|도전/,"골치 아픈 문제에 친구들의 해결책이 모이는 과정을 담아요.","이거 하나에 단톡방 전원 소집"],
+ [1,/브랜드|학과|학교|동아리|회사/,"타깃이 공감하는 습관을 가상의 마을 규칙으로 만들어요.","이 마을에선 이게 규칙입니다"],
+ [8,/취향|선물|추천|크리스마스/,"좋아하는 물건을 모으고 독자의 취향도 물어봐요.","너라면 여기에 뭘 더할래?"]];
+ const query=topic+" "+$("target").value;
+ for(const [id,re,reason,copy] of rules.sort((a,b)=>Number(b[1].test(query))-Number(a[1].test(query)))){
+ if(matches.length>=3)break;if(!matches.some(m=>+m.id===id))matches.push({id,reason:"형식 제안 · "+reason,copy:topic+" — "+copy})}
+ }
+ showFeed()}
 $("brief").onsubmit=e=>{e.preventDefault();if($("topic").value.trim())run("한국어 밈을 비교하고 있어요…",recommend)};
 function tile(s,m){
  const a=node("article");if(s.thumbnail){let im=node("img");im.src=s.thumbnail;im.alt=s.title;im.onerror=()=>im.remove();a.append(im)}
@@ -88,7 +101,12 @@ function showFeed(){
  let g=node("div","","three");matches.forEach(m=>g.append(tile(feed[m.id-1],m)));work.append(g,node("h2","밈 자료실"),node("p","선정 사례 "+feed.filter(x=>!x.thumbnail).length+"개 · 검색 영상 "+feed.filter(x=>x.thumbnail).length+"개. 영상은 제목 기준 후보예요. 검색은 한 시간 단위로 갱신되며 현재 인기를 보장하지 않아요.","hint"));
  let all=node("div","","three");[...feed].reverse().forEach(s=>all.append(tile(s)));work.append(all)}
 function choose(s){run("세 가지 콘셉트를 만들고 있어요…",async()=>{
- const out=await ai("idea",{선택밈:s});if(out.items?.length<3||!out.items)throw Error("콘셉트가 부족해요. 다시 선택해 주세요.");pick=s;ideas=out.items.slice(0,3);showIdeas()})}
+ const out=await ai("idea",{선택밈:s});const topic=$("topic").value.trim().slice(0,32);
+ const base=matches.find(m=>feed[m.id-1]?.title===s.title)?.copy||topic;
+ pick=s;ideas=[...(out.items||[]).filter(x=>x.title&&x.hook&&x.story),
+ {title:"반전형 · 기본안",hook:base,story:"처음 예상한 결과와 실제 상황을 대비해 마지막에 반전을 보여줘요."},
+ {title:"상황극 · 기본안",hook:topic+" 때 나만 이래?",story:"같은 상황에서 다른 반응을 보이는 두 사람의 대화로 전개해요."},
+ {title:"참여형 · 기본안",hook:topic+"에 대한 너의 선택은?",story:"서로 다른 선택지를 보여주고 댓글로 경험을 받아요."}].slice(0,3);showIdeas()})}
 function showIdeas(){
  page(2,"어떤 흐름이 어울릴까?");work.append(row(btn("← 밈 다시 선택",showFeed),node("b",pick.title),btn("다른 콘셉트",()=>choose(pick))));
  let g=node("div","","three");ideas.forEach((x,i)=>{let a=node("article");a.append(node("small","CONCEPT 0"+(i+1),"tag"),node("h2",x.title),node("div",x.hook,"sample"),node("p",x.story),btn("시안 만들기 →",()=>make(x),"cta"));g.append(a)});work.append(g)}
