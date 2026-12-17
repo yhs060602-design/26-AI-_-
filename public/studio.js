@@ -43,7 +43,7 @@ function art(cv,card,i,total,style=$("style").value){
  let a;do{c.font=weight+" "+s+"px "+family;a=lines(c,String(t).replace(/\s+/g," "),w);if(a.length*s*1.2<=h)break;s--}while(s>6);
  c.textBaseline="top";c.fillStyle=color;a.forEach((l,k)=>c.fillText(l,x,y+k*s*1.2,w))}
  function pic(x,y,size){c.save();c.translate(x,y);c.scale(size/100,size/100);icon(c,card.visual,[paper,ink,col,"#ffbf67","#cadfd2"]);c.restore()}
- const a=card.headline,b=card.body,brand=$("brand").value||"MEMO   /   STUDIO",num=String(i+1).padStart(2,"0")+"   /   "+total;
+ const a=card.headline,b=card.body,brand=$("brand").value||"넘김",num=String(i+1).padStart(2,"0")+"   /   "+total;
  box(0,0,360,450,0,paper);
  if(style==="매거진형"){
  box(0,0,360,450,0,col);txt(a,20,57,320,128,48,900,fg);box(20,195,320,228,5,paper);pic(106,196,145);txt(b,34,345,292,70,19,600)
