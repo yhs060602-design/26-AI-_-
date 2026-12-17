@@ -37,7 +37,7 @@ function recent(date,days=60) {
   const n=Date.parse(date);return Number.isFinite(n) && n>Date.now()-days*86400000 && n<=Date.now()+86400000;
 }
 function video(title,link,date,source) {
-  return {title:decode(title).replace(/<[^>]*>/g,"").slice(0,180),link,date,source,kind:"참고 영상",meme:true,
+  return {thumbnail:"https://i.ytimg.com/vi/"+new URL(link).searchParams.get("v")+"/hqdefault.jpg",title:decode(title).replace(/<[^>]*>/g,"").slice(0,180),link,date,source,kind:"참고 영상",meme:true,
     description:"영상 제목으로 찾은 참고 자료입니다. 영상 내용과 실제 밈 여부는 확인이 필요합니다."};
 }
 // 공개 웹 검색 RSS. 검색 결과는 영상 제목과 링크만 사용합니다.
@@ -64,7 +64,7 @@ export async function getMemes(env={},requestUrl="") {
   let cache,key;
   try {
     if(requestUrl && typeof caches!=="undefined" && caches.default) {
-      cache=caches.default;key=new Request(new URL("/__meme_cache_v1",requestUrl).href);
+      cache=caches.default;key=new Request(new URL("/__meme_cache_v2",requestUrl).href);
       const hit=await cache.match(key);if(hit)return await hit.json();
     }
   } catch {}
@@ -80,3 +80,4 @@ export async function getMemes(env={},requestUrl="") {
 export async function onRequestGet({env,request}) {
   return Response.json(await getMemes(env,request.url),{headers:{"Cache-Control":"no-store"}});
 }
+
